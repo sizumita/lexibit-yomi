@@ -1,0 +1,52 @@
+{
+  "name": "chibi-runtime-lexibit",
+  "version": "0.1.0",
+  "description": "LexiBit-Yomi as the reader of chibi-tts in chibi-runtime: compact Japanese pronunciation and pitch-accent frontend in WebAssembly",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sizumita/lexibit-yomi.git",
+    "directory": "packages/chibi-runtime-lexibit"
+  },
+  "homepage": "https://github.com/sizumita/lexibit-yomi/tree/main/packages/chibi-runtime-lexibit",
+  "keywords": [
+    "lexibit-yomi",
+    "chibi-runtime",
+    "chibi-tts",
+    "pitch-accent",
+    "g2p",
+    "text-to-speech",
+    "japanese",
+    "webassembly",
+    "wasm"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "files.mjs",
+    "runtime/",
+    "LICENSE",
+    "NOTICE.txt",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "peerDependencies": {
+    "chibi-runtime": ">=0.3.0"
+  },
+  "devDependencies": {
+    "chibi-runtime": "^0.4.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

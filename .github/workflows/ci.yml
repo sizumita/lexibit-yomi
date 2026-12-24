@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+      - name: Run Rust unit & integration tests
+        run: cargo test --locked --release --manifest-path runtime/Cargo.toml
+      - name: Run Clippy
+        run: cargo clippy --locked --release --manifest-path runtime/Cargo.toml --all-targets -- -D warnings
+      - name: Build WebAssembly target (SIMD128)
+        env:
+          RUSTFLAGS: -C target-feature=+simd128
+        run: cargo build --locked --release --target wasm32-unknown-unknown --lib --manifest-path runtime/Cargo.toml
+
+  chibi-runtime-lexibit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install & test npm package
+        working-directory: packages/chibi-runtime-lexibit
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm pack --dry-run
+

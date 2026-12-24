@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f7f8fa" />
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23066b64'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3' d='M9 7v17h15M15 15l4-5 5 5'/%3E%3C/svg%3E"
+  />
+  <title>LexiBit-Yomi · 読みとアクセント</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      padding: 36px 24px 72px;
+      max-width: 890px;
+      color: #19283b;
+      background: #f6f8fb;
+      font:
+        15px/1.8 system-ui,
+        sans-serif;
+    }
+    header,
+    footer,
+    .bar,
+    .examples,
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer,
+    .bar {
+      justify-content: space-between;
+    }
+    header {
+      margin-bottom: 42px;
+    }
+    strong {
+      letter-spacing: -0.04em;
+      font-size: 19px;
+    }
+    strong i {
+      font-style: normal;
+      color: #066b64;
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 35px);
+      line-height: 1.4;
+      margin: 0 0 18px;
+      letter-spacing: 0.02em;
+    }
+    h2 {
+      font-size: 16px;
+      margin: 0 0 12px;
+    }
+    .tag {
+      color: #466176;
+      font-size: 13px;
+    }
+    textarea,
+    button {
+      font: inherit;
+      border-radius: 9px;
+    }
+    textarea {
+      width: 100%;
+      padding: 16px 18px;
+      border: 1px solid #b6c5d5;
+      background: white;
+      color: inherit;
+      font-size: 18px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+    button {
+      background: #086d65;
+      color: white;
+      padding: 9px 20px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover {
+      background: #04554f;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+    button:focus-visible,
+    textarea:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid #3087d9;
+      outline-offset: 3px;
+    }
+    .examples {
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .examples button {
+      background: #fff;
+      border-color: #d0dae5;
+      color: #38556e;
+      font-size: 13px;
+      padding: 4px 10px;
+    }
+    .examples button:hover {
+      border-color: #086d65;
+      color: #04554f;
+    }
+    .bar {
+      margin: 13px 0 26px;
+    }
+    #status {
+      font-size: 13px;
+      color: #52667d;
+    }
+    #status.error {
+      color: #ab2e25;
+    }
+    section {
+      padding: 24px;
+      background: white;
+      border: 1px solid #dae1eb;
+      border-radius: 15px;
+      margin: 16px 0;
+    }
+    .reading {
+      font-weight: 600;
+      font-size: 21px;
+      letter-spacing: 0.04em;
+      overflow-wrap: anywhere;
+      margin: 0 0 18px;
+    }
+    .legend {
+      font-size: 12px;
+      gap: 16px;
+      color: #4a6075;
+    }
+    .legend span:before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #07786f;
+      display: inline-block;
+      margin-right: 5px;
+    }
+    .legend .drop:before {
+      background: #c44e25;
+    }
+    .contour {
+      display: flex;
+      gap: 22px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .phrase {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      padding: 3px 1px 8px;
+    }
+    .rows {
+      display: flex;
+      position: relative;
+      min-height: 98px;
+      border-bottom: 1px solid #d7e0eb;
+    }
+    .step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: var(--step);
+      font-size: min(15px, calc(var(--step) / 2 - 1px));
+      position: relative;
+      justify-content: flex-end;
+      color: #304761;
+    }
+    .step b {
+      width: 12px;
+      height: 12px;
+      z-index: 1;
+      background: #07786f;
+      border-radius: 50%;
+      position: absolute;
+      bottom: calc(33px + var(--v) * 15px);
+    }
+    .step b:after {
+      position: absolute;
+      left: 3px;
+      top: 5px;
+      width: 6px;
+      height: calc(4px + var(--v) * 15px);
+      border-radius: 9px;
+      content: "";
+      background: inherit;
+      opacity: 0.2;
+    }
+    .step.drop b {
+      background: #c44e25;
+    }
+    .step.drop {
+      font-weight: 650;
+      color: #b6441f;
+    }
+    .label {
+      font-size: 13px;
+      color: #55708a;
+      margin-top: 5px;
+    }
+    summary {
+      cursor: pointer;
+      color: #334c67;
+      font-weight: 600;
+    }
+    pre {
+      font-size: 13px;
+      line-height: 1.5;
+      max-height: 430px;
+      overflow: auto;
+      padding: 14px;
+      color: #203d55;
+      background: #eef3f8;
+      border-radius: 10px;
+    }
+    footer {
+      font-size: 12px;
+      color: #5b6f84;
+      margin-top: 30px;
+    }
+    a {
+      color: #086d65;
+    }
+    .unknown {
+      color: #a83c14;
+    }
+    p {
+      margin: 8px 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 520px) {
+      body {
+        padding: 22px 16px;
+      }
+      header {
+        margin-bottom: 32px;
+      }
+      section {
+        padding: 16px;
+      }
+      .reading {
+        font-size: 18px;
+      }
+      .contour {
+        gap: 10px;
+      }
+      .bar button {
+        width: 100%;
+      }
+    }
+    .rows:has(+ .rows) {
+      border-bottom-style: dashed;
+    }
+    .step:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: calc(38px + var(--v) * 15px);
+      width: var(--length);
+      height: 2px;
+      background: #a7cac8;
+      transform-origin: left center;
+      transform: rotate(var(--angle));
+    }
+    .patch {
+      margin: 16px 0 10px;
+      padding-top: 14px;
+      border-top: 1px solid #dce3e9;
+    }
+    .patch p {
+      font-size: 14px;
+      color: #41576c;
+    }
+    .patch button {
+      font-size: 13px;
+      padding: 5px 12px;
+    }
+    .patch .tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .patch button + button {
+      background: white;
+      color: #086d65;
+      border-color: #abc0c7;
+    }
+    .patch button:disabled {
+      cursor: default;
+    }
+    .patch label {
+      display: block;
+      margin-top: 16px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .patch textarea {
+      margin: 8px 0;
+      padding: 10px 12px;
+      font-size: 16px;
+    }
+    .patch .hint {
+      margin: 6px 0 0;
+      font-size: 13px;
+    }
+    .patch .error {
+      color: #ab2e25;
+    }
+    #patch-info {
+      overflow-wrap: anywhere;
+    }
+    .patch a {
+      font-size: 13px;
+    }
+    .patch code {
+      font-family: monospace;
+    }
+    button:focus-visible,
+    a:focus-visible {
+      outline-offset: 3px;
+    }
+  </style>
+  <header>
+    <strong><i>LexiBit</i>-Yomi</strong><span class="tag">日本語音声フロントエンド　/　Wasm</span>
+  </header>
+  <main>
+    <h1>読みとアクセントを確かめる</h1>
+    <form>
+      <label for="input">日本語の文</label>
+      <textarea id="input" rows="2" maxlength="512" required>ケーキの1/4を食べた。</textarea>
+      <div class="examples">
+        <button type="button">ケーキの1/4を食べた。</button
+        ><button type="button">会議は1/4に開催。</button><button type="button">生物を研究する。</button
+        ><button type="button">生物は冷蔵庫に入れる。</button>
+      </div>
+      <div class="bar">
+        <span id="status" role="status">辞書とモデルを読み込んでいます…</span
+        ><button id="run" disabled>推定する</button>
+      </div>
+    </form>
+    <section id="result" hidden>
+      <h2>読み</h2>
+      <p id="reading" class="reading"></p>
+      <div class="legend">
+        <span>モーラのピッチ（0〜3）</span><span class="drop">下げ核</span>区切りはアクセント句
+      </div>
+      <div id="contour" class="contour"></div>
+      <p id="unknown" class="unknown"></p>
+    </section>
+    <details id="analysis" hidden>
+      <summary>句境界・核位置・単語の解析結果</summary>
+      <pre></pre>
+    </details>
+    <details class="patch">
+      <summary>差分辞書で読みを修正する</summary>
+      <label for="entries">見出しと読みを1行に1組ずつ入力</label>
+      <p class="hint" id="syntax">
+        空白かタブで区切ります。読みの後に核位置と結合クラスを加えられます。既定値はどちらも0です。
+      </p>
+      <textarea
+        id="entries"
+        rows="2"
+        aria-describedby="syntax"
+        maxlength="65536"
+        spellcheck="false"
+        placeholder="星詠社 ホシヨミシャ 3&#10;日本橋 ニッポンバシ 3"
+      ></textarea>
+      <div class="tools">
+        <button id="compile" disabled>入力した辞書を適用</button>
+        <a id="download" hidden download="lexibit-patch.lyx">この差分を保存</a>
+      </div>
+      <p>
+        入力文の同じ見出しすべてに適用します。辞書は追加順に重なり、変更はこのページを開いている間だけ有効です。
+      </p>
+      <div class="tools">
+        <button id="sample" disabled>例の辞書を試す</button>
+        <button id="local" disabled>手元の .lyx を選ぶ</button>
+        <button id="reset" disabled>すべて解除</button>
+        <input id="file" type="file" accept=".lyx" hidden />
+        <a href="sample.lyx" download>例の辞書を保存</a>
+      </div>
+      <p id="patch-info" role="status">差分辞書の適用はありません。</p>
+    </details>
+  </main>
+  <footer>
+    <span>文章はブラウザ内で処理します。ピッチは推定値です。</span
+    ><a href="NOTICE.txt">データとライセンス</a>
+  </footer>
+  <script type="module">
+    import { createYomi } from "./lexibit.mjs";
+    const $ = (selector) => document.querySelector(selector);
+    const status = $("#status"),
+      input = $("#input");
+    const node = (name, cls, text = "") => {
+      const n = document.createElement(name);
+      n.className = cls;
+      n.textContent = text;
+      return n;
+    };
+    let engine, lastResult, drawnWidth;
+    function fail(e) {
+      $("#result").hidden = $("#analysis").hidden = true;
+      status.className = "error";
+      status.textContent = "推定できませんでした。 " + e.message;
+    }
+    function draw(out) {
+      const contour = $("#contour"),
+        chars = Array.from(out.text);
+      drawnWidth = contour.clientWidth;
+      const width = Math.max(26, drawnWidth - 2);
+      const capacity = Math.max(1, Math.floor(width / 26));
+      contour.replaceChildren();
+      for (const p of out.phrases) {
+        const part = node("div", "phrase");
+        const columns = Math.ceil(p.moras.length / Math.ceil(p.moras.length / capacity));
+        const dx = Math.min(36, Math.floor(width / columns));
+        part.style.setProperty("--step", dx + "px");
+        let line;
+        p.moras.forEach((m, i) => {
+          if (i % columns === 0) {
+            line = node("div", "rows");
+            part.append(line);
+          }
+          const level = p.pitch[i];
+          const step = node("span", level === 3 ? "step drop" : "step", m);
+          const dy = (level - (p.pitch[i + 1] ?? level)) * 15;
+          step.style.setProperty("--length", Math.hypot(dx, dy) + "px");
+          step.style.setProperty("--angle", Math.atan2(dy, dx) + "rad");
+          step.title = m + "　ピッチ " + level;
+          step.setAttribute("aria-label", step.title);
+          step.style.setProperty("--v", String(level));
+          step.append(node("b", ""));
+          line.append(step);
+        });
+        const word = chars.slice(p.start, p.end).join("");
+        part.append(node("div", "label", word + (p.accent ? "　核 " + p.accent : "　平板")));
+        contour.append(part);
+      }
+    }
+    new ResizeObserver(() => {
+      if (lastResult && $("#contour").clientWidth && $("#contour").clientWidth !== drawnWidth)
+        draw(lastResult);
+    }).observe($("#contour"));
+    function predict() {
+      if (!engine) return;
+      try {
+        const started = performance.now();
+        const out = engine.read(input.value);
+        const elapsed = performance.now() - started;
+        status.className = "";
+        status.textContent =
+          out.pitch.length + "モーラ　" + out.phrases.length + "句　" + elapsed.toFixed(2) + " ms";
+        $("#reading").textContent = out.reading || "読み上げる部分がありません。";
+        $("#result").hidden = $("#analysis").hidden = false;
+        lastResult = out;
+        draw(out);
+        $("#unknown").textContent = out.unknowns.length
+          ? "辞書外の文字　" + out.unknowns.join("、")
+          : "";
+        $("pre").textContent = JSON.stringify(out, null, 2);
+      } catch (e) {
+        fail(e);
+      }
+    }
+    $("form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      predict();
+    });
+    document.querySelectorAll(".examples button").forEach((b) =>
+      b.addEventListener("click", () => {
+        input.value = b.textContent;
+        predict();
+      }),
+    );
+    let overlays = 0;
+    function updateButtons(busy) {
+      $("#compile").disabled = $("#local").disabled = $("#sample").disabled = busy;
+      $("#reset").disabled = busy || !overlays;
+    }
+    function clearDownload() {
+      const link = $("#download");
+      if (!link.hidden) URL.revokeObjectURL(link.href);
+      link.removeAttribute("href");
+      link.hidden = true;
+    }
+    async function applyPatch(file, fromText = false) {
+      updateButtons(true);
+      const info = $("#patch-info");
+      try {
+        const data = fromText
+          ? engine.compilePatch($("#entries").value)
+          : file
+            ? await file.arrayBuffer()
+            : new URL("./sample.lyx", location.href);
+        await engine.patch(data);
+        overlays++;
+        clearDownload();
+        if (fromText) {
+          const link = $("#download");
+          link.href = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
+          link.textContent = "この差分を保存（" + data.length.toLocaleString("ja-JP") + " B）";
+          link.hidden = false;
+        } else if (!file) input.value = "星詠社と日本橋";
+        const name = fromText ? "入力した辞書" : file ? file.name : "例の辞書";
+        info.className = "";
+        info.textContent = name + " を適用しました。合計 " + overlays + " 件";
+        predict();
+      } catch (e) {
+        info.className = "error";
+        info.textContent = "辞書を変更できませんでした。 " + e.message;
+      } finally {
+        $("#file").value = "";
+        updateButtons(false);
+      }
+    }
+    $("#compile").onclick = () => applyPatch(null, true);
+    $("#entries").oninput = clearDownload;
+    $("#sample").onclick = () => applyPatch();
+    $("#local").onclick = () => $("#file").click();
+    $("#file").onchange = () => {
+      if ($("#file").files.length) applyPatch($("#file").files[0]);
+    };
+    $("#reset").onclick = () => {
+      engine.clearPatches();
+      overlays = 0;
+      clearDownload();
+      $("#patch-info").className = "";
+      $("#patch-info").textContent = "元の辞書に戻しました。";
+      updateButtons(false);
+      predict();
+    };
+    try {
+      engine = await createYomi();
+      $("#run").disabled = false;
+      updateButtons(false);
+      predict();
+    } catch (e) {
+      fail(e);
+    }
+  </script>
+</html>
