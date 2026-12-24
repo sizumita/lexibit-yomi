@@ -67,7 +67,7 @@ RUSTFLAGS="-C target-feature=+simd128" \
   --manifest-path runtime/Cargo.toml
 ```
 
-For Relaxed SIMD builds, add `+relaxed-simd` to `RUSTFLAGS`. The prebuilt browser bundle is also shipped inside [`packages/chibi-runtime-lexibit/runtime/`](../packages/chibi-runtime-lexibit/runtime/).
+This produces `runtime/target/wasm32-unknown-unknown/release/lexibit_runtime.wasm`, which is the exact `lexibit.wasm` binary shipped in [`packages/chibi-runtime-lexibit/runtime/lexibit.wasm`](../packages/chibi-runtime-lexibit/runtime/lexibit.wasm).
 
 ## Testing & Linting
 

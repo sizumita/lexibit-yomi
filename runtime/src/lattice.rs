@@ -46,20 +46,164 @@ fn entry_with_accent(surface: &[char], reading: String, accent: usize) -> Entry 
     }
 }
 
+pub(crate) fn normalize_variant(c: char) -> char {
+    match c {
+        // CJK Extension B & non-decomposing CJK Compatibility Ideographs (JIS X 0213 / Joyo)
+        '𠮷' => '吉',
+        '𠮟' => '叱',
+        '﨑' | '﨓' => '崎',
+        '﨎' => '精',
+        '﨏' => '宣',
+        '﨔' => '欅',
+        '𠀋' => '丈',
+        '𡈽' => '土',
+        '𣘺' => '橋',
+        // Common Japanese Jinmeiyo / Kyujitai -> Shinjitai variants (non-destructive fallback)
+        '凜' => '凛',
+        '堯' => '尭',
+        '槇' => '槙',
+        '遙' => '遥',
+        '瑤' => '瑶',
+        '剝' => '剥',
+        '塡' => '填',
+        '頰' => '頬',
+        '麵' => '麺',
+        '噓' => '嘘',
+        '俱' => '倶',
+        '吞' => '呑',
+        '繫' => '繋',
+        '嚙' => '噛',
+        '醬' => '醤',
+        '蠟' => '蝋',
+        '鷗' => '鴎',
+        '禱' => '祷',
+        '螢' => '蛍',
+        '髙' => '高',
+        '邊' | '邉' => '辺',
+        '齋' => '斎',
+        '齊' => '斉',
+        '澤' => '沢',
+        '濱' => '浜',
+        '櫻' => '桜',
+        '廣' => '広',
+        '德' => '徳',
+        '惠' => '恵',
+        '榮' => '栄',
+        '眞' => '真',
+        '國' => '国',
+        '學' => '学',
+        '亞' => '亜',
+        '萬' => '万',
+        '圓' => '円',
+        '關' => '関',
+        '實' => '実',
+        '寫' => '写',
+        '寶' => '宝',
+        '舊' => '旧',
+        '條' => '条',
+        '來' => '来',
+        '會' => '会',
+        '體' => '体',
+        '黨' => '党',
+        '灣' => '湾',
+        '鐵' => '鉄',
+        '鑛' => '鉱',
+        '驛' => '駅',
+        '鹽' => '塩',
+        '麥' => '麦',
+        '黑' => '黒',
+        '齒' => '歯',
+        '龜' => '亀',
+        // Latin diacritics & romaji macrons (e.g. café, Pokémon, Tōkyō)
+        'À' | 'Á' | 'Â' | 'Ã' | 'Ä' | 'Å' | 'Ā' => 'A',
+        'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' => 'a',
+        'Ç' => 'C',
+        'ç' => 'c',
+        'È' | 'É' | 'Ê' | 'Ë' | 'Ē' => 'E',
+        'è' | 'é' | 'ê' | 'ë' | 'ē' => 'e',
+        'Ì' | 'Í' | 'Î' | 'Ï' | 'Ī' => 'I',
+        'ì' | 'í' | 'î' | 'ï' | 'ī' => 'i',
+        'Ñ' => 'N',
+        'ñ' => 'n',
+        'Ò' | 'Ó' | 'Ô' | 'Õ' | 'Ö' | 'Ø' | 'Ō' => 'O',
+        'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' | 'ō' => 'o',
+        'Ù' | 'Ú' | 'Û' | 'Ü' | 'Ū' => 'U',
+        'ù' | 'ú' | 'û' | 'ü' | 'ū' => 'u',
+        'Ý' | 'Ÿ' => 'Y',
+        'ý' | 'ÿ' => 'y',
+        _ => c,
+    }
+}
+
+pub(crate) fn is_ignorable_symbol(c: char) -> bool {
+    c.is_control()
+        || matches!(
+            c,
+            '\u{200B}'..='\u{200F}'
+                | '\u{202A}'..='\u{202E}'
+                | '\u{2060}'..='\u{206F}'
+                | '\u{20E3}'
+                | '\u{2190}'..='\u{21FF}'
+                | '\u{2300}'..='\u{23FF}'
+                | '\u{2460}'..='\u{27BF}'
+                | '\u{2900}'..='\u{2BFF}'
+                | '\u{FE00}'..='\u{FE0F}'
+                | '\u{FEFF}'
+                | '\u{1F000}'..='\u{1FFFF}'
+                | '\u{E0100}'..='\u{E01EF}'
+        )
+}
+
+fn to_katakana(c: char) -> char {
+    if ('ぁ'..='ゖ').contains(&c) {
+        char::from_u32(c as u32 + 96).unwrap()
+    } else {
+        c
+    }
+}
+
+fn voice_kana(c: char) -> char {
+    match c {
+        'カ' | 'キ' | 'ク' | 'ケ' | 'コ' | 'サ' | 'シ' | 'ス' | 'セ' | 'ソ' | 'タ' | 'チ'
+        | 'ツ' | 'テ' | 'ト' => char::from_u32(c as u32 + 1).unwrap(),
+        'ハ' | 'ヒ' | 'フ' | 'ヘ' | 'ホ' => char::from_u32(c as u32 + 1).unwrap(),
+        'ウ' => 'ヴ',
+        _ => c,
+    }
+}
+
+fn unvoice_kana(c: char) -> char {
+    match c {
+        'ガ' | 'ギ' | 'グ' | 'ゲ' | 'ゴ' | 'ザ' | 'ジ' | 'ズ' | 'ゼ' | 'ゾ' | 'ダ' | 'ヂ'
+        | 'ヅ' | 'デ' | 'ド' => char::from_u32(c as u32 - 1).unwrap(),
+        'バ' | 'ビ' | 'ブ' | 'ベ' | 'ボ' => char::from_u32(c as u32 - 1).unwrap(),
+        'パ' | 'ピ' | 'プ' | 'ペ' | 'ポ' => char::from_u32(c as u32 - 2).unwrap(),
+        'ヴ' => 'ウ',
+        _ => c,
+    }
+}
+
 pub(crate) fn kana(c: char) -> bool {
     matches!(c, 'ぁ'..='ゖ' | 'ァ'..='ヺ' | 'ー')
 }
 
 fn fallback(c: char, lex: &Lexicon, v: &Vocabulary) -> String {
+    let nc = normalize_variant(c);
     if let Some(k) = lex
         .base(c)
+        .or_else(|| (nc != c).then(|| lex.base(nc)).flatten())
         .or_else(|| v.phonetics.get(&c).and_then(|p| lex.base(*p)))
+        .or_else(|| {
+            (nc != c)
+                .then(|| v.phonetics.get(&nc).and_then(|p| lex.base(*p)))
+                .flatten()
+        })
     {
         k.to_owned()
-    } else if c.is_ascii_alphabetic() {
-        LETTERS[(c.to_ascii_lowercase() as u8 - b'a') as usize].to_owned()
+    } else if nc.is_ascii_alphabetic() {
+        LETTERS[(nc.to_ascii_lowercase() as u8 - b'a') as usize].to_owned()
     } else {
-        "フメイ".to_owned()
+        String::new()
     }
 }
 
@@ -694,8 +838,31 @@ fn latin_words(text: &[char], hits: &mut [Vec<Entry>], lex: &Lexicon) {
 
 pub fn build(text: &[char], lex: &Lexicon, vocab: &Vocabulary) -> Vec<Vec<Arc>> {
     let n = text.len();
+    let norm: Vec<char> = text.iter().map(|&c| normalize_variant(c)).collect();
+    let has_variant = norm != text;
     let mut hits: Vec<_> = (0..n).map(|i| lex.matches(text, i)).collect();
     latin_words(text, &mut hits, lex);
+    if has_variant {
+        let mut norm_hits: Vec<_> = (0..n).map(|i| lex.matches(&norm, i)).collect();
+        latin_words(&norm, &mut norm_hits, lex);
+        for (i, extra) in norm_hits.into_iter().enumerate() {
+            for mut e in extra {
+                let len = e.surface.chars().count();
+                let stop = i + len;
+                if stop > n || text[i..stop] == norm[i..stop] {
+                    continue;
+                }
+                if hits[i]
+                    .iter()
+                    .any(|h| h.surface.chars().count() == len && h.reading == e.reading)
+                {
+                    continue;
+                }
+                e.surface = text[i..stop].iter().collect();
+                hits[i].push(e);
+            }
+        }
+    }
     let mut patched = vec![false; n];
     let mut limit = n;
     for i in (0..n).rev() {
@@ -798,7 +965,7 @@ pub fn build(text: &[char], lex: &Lexicon, vocab: &Vocabulary) -> Vec<Vec<Arc>> 
             }
         }
         if row.is_empty() {
-            if vocab.pause(c) {
+            if vocab.pause(c) || is_ignorable_symbol(c) {
                 row.push(Arc {
                     start: i,
                     end: i + 1,
@@ -806,6 +973,53 @@ pub fn build(text: &[char], lex: &Lexicon, vocab: &Vocabulary) -> Vec<Vec<Arc>> 
                     kind: "pause",
                     score: 0.,
                 });
+            } else if c == '々' {
+                let prev = (0..i).rev().map(|j| text[j]).find(|&ch| ch != '々');
+                let repeated = prev
+                    .filter(|&ch| !vocab.pause(ch) && !is_ignorable_symbol(ch))
+                    .map(|ch| fallback(ch, lex, vocab))
+                    .filter(|s| !s.is_empty());
+                if let Some(reading) = repeated {
+                    row.push(Arc {
+                        start: i,
+                        end: i + 1,
+                        entry: entry(&text[i..=i], reading),
+                        kind: "kana",
+                        score: -1.5,
+                    });
+                } else {
+                    row.push(Arc {
+                        start: i,
+                        end: i + 1,
+                        entry: entry(&text[i..=i], String::new()),
+                        kind: "pause",
+                        score: 0.,
+                    });
+                }
+            } else if matches!(c, 'ゝ' | 'ゞ' | 'ヽ' | 'ヾ') {
+                let prev = i.checked_sub(1).map(|j| to_katakana(text[j]));
+                if let Some(ch) = prev.filter(|&ch| ('ァ'..='ヺ').contains(&ch)) {
+                    let rep = if matches!(c, 'ゞ' | 'ヾ') {
+                        voice_kana(ch)
+                    } else {
+                        unvoice_kana(ch)
+                    };
+                    row.push(Arc {
+                        start: i,
+                        end: i + 1,
+                        entry: entry(&text[i..=i], rep.to_string()),
+                        kind: "kana",
+                        score: -1.25,
+                    });
+                } else {
+                    row.push(Arc {
+                        start: i,
+                        end: i + 1,
+                        entry: entry(&text[i..=i], String::new()),
+                        kind: "pause",
+                        score: 0.,
+                    });
+                }
             } else if kana(c) {
                 let mut stop = i + 1;
                 // All remaining lexical starts have already been filtered above.
@@ -1060,5 +1274,62 @@ mod latin_tests {
             assert_eq!(result[0].entry.reading, expected, "{word}");
             assert_eq!(result[0].entry.surface, word, "{word}");
         }
+    }
+
+    #[test]
+    fn emoji_symbols_iteration_and_variants_never_emit_fumei() {
+        let lex = dictionary();
+        let v = Vocabulary::load().unwrap();
+
+        // Emoji and ZWJ sequences become silent pause tokens, never OOV "フメイ".
+        for text in ["😀", "👨‍👩‍👧‍👦", "あ😀い", "あ\u{E0101}い"] {
+            let result = arcs(text, &lex, &v);
+            for a in &result {
+                assert_ne!(a.entry.reading, "フメイ", "{text}");
+            }
+        }
+        let smile = arcs("😀", &lex, &v);
+        assert_eq!(smile.len(), 1);
+        assert_eq!(smile[0].kind, "pause");
+        assert!(smile[0].entry.reading.is_empty());
+
+        // Bare iteration marks are skipped silently; kana repeaters repeat/voice preceding kana.
+        for bare in ["々", "ゝ", "ゞ", "ヽ", "ヾ"] {
+            let result = arcs(bare, &lex, &v);
+            assert_eq!(result.len(), 1, "{bare}");
+            assert_eq!(result[0].kind, "pause", "{bare}");
+            assert!(result[0].entry.reading.is_empty(), "{bare}");
+        }
+        let kana_rep = arcs("すゞ", &lex, &v);
+        assert_eq!(
+            kana_rep
+                .iter()
+                .map(|a| a.entry.reading.as_str())
+                .collect::<String>(),
+            "スズ"
+        );
+        let unvoiced = arcs("こゝ", &lex, &v);
+        assert_eq!(
+            unvoiced
+                .iter()
+                .map(|a| a.entry.reading.as_str())
+                .collect::<String>(),
+            "ココ"
+        );
+
+        // Variant normalization maps JIS/Ext-B variants and Latin diacritics without losing spans.
+        assert_eq!(normalize_variant('𠮷'), '吉');
+        assert_eq!(normalize_variant('𠮟'), '叱');
+        assert_eq!(normalize_variant('﨑'), '崎');
+        assert_eq!(normalize_variant('凜'), '凛');
+        assert_eq!(normalize_variant('é'), 'e');
+        let diacritic = arcs("mönkey", &lex, &v);
+        assert_eq!(diacritic.len(), 1);
+        assert_eq!(diacritic[0].entry.reading, "モンキー");
+        assert_eq!(diacritic[0].entry.surface, "mönkey");
+
+        // Truly unknown non-Japanese scripts fall back to empty string, never "フメイ".
+        let hangul = arcs("안녕", &lex, &v);
+        assert!(hangul.iter().all(|a| a.entry.reading.is_empty()));
     }
 }

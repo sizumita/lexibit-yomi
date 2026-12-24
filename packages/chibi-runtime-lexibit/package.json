@@ -1,6 +1,6 @@
 {
   "name": "chibi-runtime-lexibit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "LexiBit-Yomi as the reader of chibi-tts in chibi-runtime: compact Japanese pronunciation and pitch-accent frontend in WebAssembly",
   "license": "Apache-2.0",
   "type": "module",

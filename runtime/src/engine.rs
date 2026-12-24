@@ -110,6 +110,21 @@ fn oov(logits: &[f32]) -> Option<String> {
     (!out.is_empty()).then_some(out)
 }
 
+fn sync_iteration_marks(t: &[char], selected: &mut [Arc]) {
+    for idx in 1..selected.len() {
+        let a = &selected[idx];
+        if a.end - a.start == 1 && t[a.start] == '々' && a.kind == "kana" {
+            let prev = &selected[idx - 1];
+            if prev.end == a.start
+                && prev.end - prev.start == 1
+                && !prev.entry.reading.is_empty()
+            {
+                selected[idx].entry.reading = prev.entry.reading.clone();
+            }
+        }
+    }
+}
+
 impl Engine {
     pub fn load(dictionary: &[u8], model: &[u8]) -> Result<Self, String> {
         let network = Network::load(model)?;
@@ -159,19 +174,36 @@ impl Engine {
                 .iter()
                 .all(|row| row.len() <= 1 && row.iter().all(|arc| arc.kind != "oov"))
         {
-            let selected: Vec<_> = rows.into_iter().flatten().collect();
+            let mut selected: Vec<_> = rows.into_iter().flatten().collect();
+            sync_iteration_marks(&t, &mut selected);
             return self.finish(text, selected, Vec::new(), None, None);
         }
         let v = &self.vocab;
         let chars: Vec<_> = t
             .iter()
-            .map(|ch| v.chars.get(ch).copied().unwrap_or_default())
+            .map(|&ch| {
+                v.chars
+                    .get(&ch)
+                    .or_else(|| v.chars.get(&lattice::normalize_variant(ch)))
+                    .copied()
+                    .unwrap_or_default()
+            })
             .collect();
-        let parts: Vec<_> = t.iter().map(|&ch| v.part_ids(ch)).collect();
+        let parts: Vec<_> = t
+            .iter()
+            .map(|&ch| {
+                if v.ids.contains_key(&ch) {
+                    v.part_ids(ch)
+                } else {
+                    v.part_ids(lattice::normalize_variant(ch))
+                }
+            })
+            .collect();
         let feats: Vec<_> = t
             .iter()
             .zip(&rows)
             .map(|(&c, row)| {
+                let nc = lattice::normalize_variant(c);
                 let size = row.iter().map(|a| a.end - a.start).max().unwrap_or(0);
                 [
                     row.len().min(8) as f32 / 8.,
@@ -180,7 +212,7 @@ impl Engine {
                     flag(row.iter().any(|a| a.kind == "oov")),
                     flag(row.iter().any(|a| a.kind == "pause")),
                     flag(v.decimal(c)),
-                    flag(('㐀'..='鿿').contains(&c)),
+                    flag(('㐀'..='鿿').contains(&c) || ('㐀'..='鿿').contains(&nc)),
                     flag(('ぁ'..='ヺ').contains(&c)),
                 ]
             })
@@ -231,12 +263,17 @@ impl Engine {
                 continue;
             }
             unknowns.push(a.entry.surface.clone());
-            if v.ids.contains_key(&t[a.start]) {
+            let ch = t[a.start];
+            if v.ids.contains_key(&ch) || v.ids.contains_key(&lattice::normalize_variant(ch)) {
                 if let Some(s) = oov(&self.network.oov(&x, a.start)?) {
                     a.entry.reading = s;
                 }
             }
+            if a.entry.reading.is_empty() {
+                a.kind = "pause";
+            }
         }
+        sync_iteration_marks(&t, &mut selected);
         let residuals = (!self.network.has_prosody()).then(|| {
             path.iter()
                 .map(|&i| scores[i][1..].try_into().unwrap())

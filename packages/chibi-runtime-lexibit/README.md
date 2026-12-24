@@ -19,7 +19,7 @@ const { audio, sampleRate } = speaker.speak("ケーキの1/4を食べた。", { 
 
 ## How loading works
 
-- The WebAssembly inference engine (`runtime/lexibit.wasm`, 374 KB) and JS bridge (`runtime/lexibit.mjs`, `runtime/bridge.mjs`) are **bundled inside this package**, so no fetched JS is ever evaluated (works under CSP `'wasm-unsafe-eval'`).
+- The WebAssembly inference engine (`runtime/lexibit.wasm`, 441 KB) and JS bridge (`runtime/lexibit.mjs`, `runtime/bridge.mjs`) are **bundled inside this package**, so no fetched JS is ever evaluated (works under CSP `'wasm-unsafe-eval'`).
 - The compressed LOUDS lexicon (`dictionary.lyx`, 1.30 MB) and quantized weights (`1.40 MB` standard / `589 KB` fast) are fetched from [`sizumita/lexibit-yomi`](https://huggingface.co/sizumita/lexibit-yomi) at the commit pinned in `files.mjs`, verified by size and SHA-256 via `chibi-runtime`'s `fetchChecked`, and kept in Cache Storage.
 - All standard `chibi-runtime` fetch options work identically to `chibi-runtime-mecari`:
   - `variant`: `"standard"` (default, `v11-full`, 2.77M params) or `"fast"` (`v10b-fast`, 1.10M params)

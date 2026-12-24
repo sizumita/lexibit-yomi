@@ -61,6 +61,9 @@ pub fn inputs(arcs: &[Arc]) -> (Vec<[u8; 3]>, Vec<[f32; 24]>) {
             (value, _) => value,
         };
         let first = e.surface.chars().next().unwrap_or_default();
+        let first_norm = crate::lattice::normalize_variant(first);
+        let is_kanji = matches!(first, '㐀'..='鿿' | '𠀀'..='𯨟')
+            || matches!(first_norm, '㐀'..='鿿' | '𠀀'..='𯨟');
         let width = e.surface.chars().take(6).count() as f32 / 6.;
         let k = e.accent;
         for (index, m) in units(&e.reading).chain((n == 0).then_some("")).enumerate() {
@@ -90,7 +93,7 @@ pub fn inputs(arcs: &[Arc]) -> (Vec<[u8; 3]>, Vec<[f32; 24]>) {
                 flag(e.join == 2),
                 flag(e.join == 3),
                 e.cost as f32 / 15.,
-                flag(('㐀'..='鿿').contains(&first)),
+                flag(is_kanji),
                 flag(('ァ'..='ヺ').contains(&first)),
                 flag(a.kind == "pause"),
                 flag(!matches!(a.kind, "dict" | "patch" | "kana" | "pause")),

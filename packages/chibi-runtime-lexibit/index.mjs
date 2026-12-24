@@ -35,7 +35,7 @@ function resolveUrl(file, { base, hub = HUB, revision = files.revision }) {
 
 /**
  * Convert a raw LexiBit-Yomi output object into the marked kana string that chibi-runtime/tts's
- * `layer1` accepts (e.g. `ケーキノ/ヨンブンノ'イチオ/タ'ベタ`).
+ * `layer1` accepts directly (with long vowels rendered as `ー`, e.g. `トーキョーニ/イコー`).
  */
 export function reading(output, sentence = "") {
   const converted = lexibitToLayer1(output, sentence || output?.text || "", layer1);

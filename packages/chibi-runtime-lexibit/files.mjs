@@ -2,7 +2,7 @@
 // The WebAssembly runtime and JS bridge are bundled in ./runtime/ so no fetched code is ever evaluated.
 export default {
   repository: "sizumita/lexibit-yomi",
-  revision: "21856e37403f9c4325a3581fa02d00a7a314f7c4",
+  revision: "914dcb443df73823dca5252a6bb9c82f0a2f37f8",
   dictionary: {
     file: "dictionary.lyx",
     size: 1303632,
@@ -22,7 +22,7 @@ export default {
   },
   wasm: {
     file: "lexibit.wasm",
-    size: 374234,
-    sha256: "a1912aefec38ae7822454eeffd4a6097d31262a52d5608077f32e5e082a8432e",
+    size: 440838,
+    sha256: "1641a5ea50d7c860fc66cf04c568c483ccc2636fc7d353f13baa5b0071d4fd8f",
   },
 };

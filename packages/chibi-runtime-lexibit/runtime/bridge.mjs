@@ -2,7 +2,7 @@
 // plus helpers to normalize chibi-yomi Layer-1 back into displayable phrases and WAV.
 
 const MORA_RE = /[^ァィゥェォャュョヮンッー][ァィゥェォャュョヮ]?|[ァィゥェォャュョヮンッー]/gu;
-const PAUSE_CHARS = /[\r\n、。！？!?,;:…—―「」『』（）()\[\]【】]/u;
+const PAUSE_CHARS = /[\r\n、。！？!?,;:…—―「」『』（）()\[\]【】・→←]/u;
 const SPACE_ONLY_RE = /^[ \t\u3000]+$/u;
 const ALNUM_RE = /[A-Za-z0-9]/;
 const KANJI_RE = /[\u3400-\u4dbf\u4e00-\u9fff々]/u;
@@ -211,17 +211,7 @@ export function lexibitToLayer1(out, sentence, layer1Fn) {
   for (const tok of out.tokens ?? []) {
     if (tok.kind === "pause") {
       const surf = tok.surface ?? "";
-      if (SPACE_ONLY_RE.test(surf)) continue;
-      // Avoid inserting silence for dots inside identifiers like Next.js or example.com
-      if (
-        surf === "." &&
-        tok.start > 0 &&
-        tok.end < chars.length &&
-        ALNUM_RE.test(chars[tok.start - 1] ?? "") &&
-        ALNUM_RE.test(chars[tok.end] ?? "")
-      ) {
-        continue;
-      }
+      if (SPACE_ONLY_RE.test(surf) || !PAUSE_CHARS.test(surf)) continue;
       for (let i = tok.start; i < tok.end; i++) pausePositions.add(i);
     }
   }
@@ -298,35 +288,36 @@ export function lexibitToLayer1(out, sentence, layer1Fn) {
   }
 
   const parts = [];
-  const totalMoras = [];
-  const totalLongs = [];
   for (let i = 0; i < cleanedPhrases.length; i++) {
     const cur = cleanedPhrases[i];
     if (parts.length > 0) {
       parts.push(cur.hasPauseBefore ? "_" : "/");
     }
 
+    // Encode inferred spoken long vowels directly with 「ー」 so `layer1(reader.reading(s))`
+    // matches `reader.read_layer1(s)` without requiring a separate `long` boolean array.
+    const spokenMoras = cur.moras.map((m, idx) =>
+      idx > 0 && cur.longs[idx] && cur.moras[idx - 1] !== "ッ" ? "ー" : m,
+    );
+
     // At sentence end or before a pause, a final-mora drop (k == n, n > 1) has no following mora to fall onto.
     const nextIsBoundary = i + 1 === cleanedPhrases.length || cleanedPhrases[i + 1].hasPauseBefore;
     const accent = cur.accent;
-    if (accent > 0 && !(accent === cur.moras.length && cur.moras.length > 1 && nextIsBoundary)) {
+    if (accent > 0 && !(accent === spokenMoras.length && spokenMoras.length > 1 && nextIsBoundary)) {
       parts.push(
-        cur.moras.slice(0, accent).join("") +
+        spokenMoras.slice(0, accent).join("") +
           "'" +
-          cur.moras.slice(accent).join(""),
+          spokenMoras.slice(accent).join(""),
       );
     } else {
-      parts.push(cur.moras.join(""));
+      parts.push(spokenMoras.join(""));
     }
-    totalMoras.push(...cur.moras);
-    totalLongs.push(...cur.longs);
   }
 
   const marked = parts.join("");
   if (!marked) return { symbols: [], pitch: [], marked: "", spokenReading: "", spokenPhrases: [] };
 
-  const useLong = hasLongFlags && totalLongs.length === totalMoras.length ? totalLongs : [];
-  const layer = layer1Fn(marked, { sentence: sentence ?? out.text ?? "", long: useLong });
+  const layer = layer1Fn(marked, { sentence: sentence ?? out.text ?? "" });
   return {
     ...layer,
     marked,
