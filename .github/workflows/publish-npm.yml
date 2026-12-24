@@ -1,0 +1,59 @@
+name: Publish npm
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/chibi-runtime-lexibit
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify tag matches package.json version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          echo "Tag version:     $TAG_VERSION"
+          echo "Package version: $PKG_VERSION"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $PKG_VERSION"
+            exit 1
+          fi
+
+      - name: Install, test, and inspect tarball
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm pack --dry-run
+
+      - name: Publish chibi-runtime-lexibit to npm
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          DIST_TAG_ARGS=()
+          if [[ "$PKG_VERSION" == *-* ]]; then
+            DIST_TAG_ARGS=(--tag next)
+          fi
+
+          if [ -n "$NPM_TOKEN" ]; then
+            npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+            npm publish --provenance --access public "${DIST_TAG_ARGS[@]}"
+          else
+            # npm Trusted Publishing (OIDC) requires npm >= 11.5.1
+            npm install -g npm@latest
+            npm publish --access public "${DIST_TAG_ARGS[@]}"
+          fi
